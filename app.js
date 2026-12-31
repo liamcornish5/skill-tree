@@ -60,19 +60,38 @@ const FO=flowerGeo(true),FB=flowerGeo(false),core=new T.IcosahedronGeometry(.085
 const stepB=i=>.8*stepT(i),gFor=d=>d>=6?1.12:stepB(d)+.115;
 const live=[];let main=null,mine=false,seeds=[],szV=1;
 const slot=k=>k<6?{c:SKILLS[k].c}:{c:SPARE[k-6].c},known={Hiking:3,Backpacking:3,Meditation:5};
-const save=()=>{if(mine)try{localStorage.setItem('skilltree1',JSON.stringify({s:live.map(({n,k,done,min,how})=>({n,k,done,min,how})),m:main.n,seeds}))}catch{}};
+const dayKey=()=>new Date().toDateString(),todayMin=s=>s.day?.[0]==dayKey()?s.day[1]:0;
+const save=()=>{if(mine)try{localStorage.setItem('skilltree1',JSON.stringify({s:live.map(({n,k,done,min,how,day,pr})=>({n,k,done,min,how,day,pr})),m:main.n,seeds}))}catch{}};
 // one bright label with its next step, the rest stay quiet
 function label(){for(const s of live){const m=s==main;s.el.className='tag off'+(m?'':' rest');if(m)s.el.dataset.glass='';else delete s.el.dataset.glass;s.el.innerHTML=`<i></i><span>${esc(s.n)}</span>${m&&s.done<6?`<small>Next: ${esc(s.steps[s.done])}</small>`:''}`}
- {const p=live.some(s=>s.do=='piano');$('what').textContent=(mine?'Your tree. ':'Sample tree. ')+(p?'Only Piano has real lessons.':'Steps are samples.')};$('plant').textContent='Plant a branch';save()}
+ {const p=live.some(s=>s.do=='piano');$('what').textContent=(mine?'Your tree. ':'Sample tree. ')+(p?'Only Piano has real lessons.':'Steps are samples.')};$('plant').textContent='Plant a branch';todayBtn();save()}
+const player=()=>live.find(s=>s.do=='piano'),practiced=s=>s.pr.last==DP.day();
+function todayBtn(){const s=player(),b=$('today');b.hidden=!s||practiced(s);if(!b.hidden)b.innerHTML=`<b>${s.pr.at?.[0]==DP.day()?'Finish today':'Today'}: ${esc(DP.song(s.pr,s.done).t)}</b><small>About 5 minutes of piano</small>`}
 const size0=()=>mine?.5+.5*ss(0,6,Math.max(0,...live.map(s=>s.done+s.min/120))):1; // depth makes it tall, breadth makes it full
-function newSkill(o,k){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1,b=j>=0?SKILLS[j]:null;return{n:o.n,...slot(k),done:o.done||0,min:o.min||0,how:o.how||{},do:b?b.do:'seed',steps:b?b.steps:ownSteps(o.n)}}
+function newSkill(o,k){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1,b=j>=0?SKILLS[j]:null;return{n:o.n,...slot(k),done:o.done||0,min:o.min||0,how:o.how||{},day:o.day,pr:o.pr,do:b?b.do:'seed',steps:b?b.steps:ownSteps(o.n)}}
 // swap the sample for a tree made from someone's answers
-function build(list,m,extra){for(const s of live){s.fl.forEach(g=>me.remove(g));s.el.remove()}live.length=0;mine=true;const used=new Set(),put=[];
+function build(list,m,extra){for(const s of live){s.fl.forEach(g=>me.remove(g));if(s.im)me.remove(s.im);s.el.remove()}live.length=0;mine=true;const used=new Set(),put=[];
  list.forEach(o=>{if(o.k==null){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1;if(j>=0&&!used.has(j))o.k=j}if(o.k!=null)used.add(o.k)});
  list.forEach(o=>{if(o.k==null){o.k=[0,5,4,7,1,2,3,6,8].find(k=>!used.has(k));used.add(o.k)}addSkill(newSkill(o,o.k),o.k)});
  main=live.find(s=>s.n==m)||live[0];seeds=extra||[];label();dirty=true}
-function addSkill(s,k){s.k=k;s.min=s.min||0;s.hits=0;s.g=Math.min(1.12,gFor(s.done)+s.min*.0011);s.gv=mine?0:s.g;const L=tree.limbs[k];s.pts=s.steps.map((_,i)=>stepAt(L,i));
+// every finished practice leaves a small flower on the limb, for good
+const DAYS=120,_o=new T.Object3D();
+// pick a spot on the grown limb, away from the other flowers, and a camera angle that can really see it
+function daySpot(s,top,d){const L=tree.limbs[s.k],b=s.pr.b,n=b.length,mid=at(L.p,(top+.2)/2),near=[],q=V(),g=tree.bark.attributes,G=k=>{const o=live.find(o=>o.k==k);return o?o.g:k==CROWN?1.12:0};
+ for(const l of tree.leaves)if(l.p.distanceToSquared(mid)<16&&l.b<=G(l.limb))near.push(l.p.x,l.p.y,l.p.z,.09);
+ for(let i=0;i<g.position.count;i+=2){q.fromBufferAttribute(g.position,i);if(q.distanceToSquared(mid)<16&&g.aB.getX(i)<=G(g.aB.getY(i)))near.push(q.x,q.y,q.z,.035)}
+ let best=null;b.push(0);for(let t=.2;t<=top+.001;t+=.02){if([0,1,2,3,4,5].some(i=>Math.abs(t-stepT(i))<.034))continue;b[n]=t;const p=dayAt(s,n)[0],gap=Math.min(.12,...b.slice(0,n).map(x=>Math.abs(x-t)));
+  for(const dy of[.3,0,.6,-.35,.95])for(const pt of[.2,.5]){const y=yawFor(s)+dy,v=V(Math.sin(y)*Math.cos(pt),Math.sin(pt),Math.cos(y)*Math.cos(pt));let hit=0;
+   for(let i=0;i<near.length;i+=4){const x=near[i]-p.x,yy=near[i+1]-p.y,z=near[i+2]-p.z,a=x*v.x+yy*v.y+z*v.z;if(a<.16||a>d)continue;if(x*x+yy*yy+z*z-a*a<near[i+3])hit++}
+   const c=hit+(.12-gap)*60+Math.abs(dy-.3)*.6+pt;if(!best||c<best.c)best={c,hit,t,y,p:pt}}}
+ b.pop();return best}
+// a practice reaches the limb a little further out, on top of its minutes
+const REACH=.012,PROVES={buns:1,row:2,ode:3,blues:4,ode2:5};
+function dayAt(s,i){const t=s.pr.b[i],L=tree.limbs[s.k],p=at(L.p,t),y=Math.PI/2-L.az+.3,d=V(Math.sin(y),0,Math.cos(y)).multiplyScalar(.35+.65*(i*.382%1)).add(V(0,.95-.75*(i*.382%1),0)).normalize();return[p.addScaledVector(d,L.rad(t)*1.05+.03),d]}
+function dayFlowers(s,dt){const b=s.pr.b,o=Math.max(0,b.length-DAYS);s.im.count=b.length-o;for(let i=o;i<b.length;i++){s.bo[i]=lerp(s.bo[i]??0,1,still?1:1-Math.exp(-dt*1.6));const[p,d]=dayAt(s,i);_o.position.copy(p);_o.quaternion.setFromUnitVectors(V(0,1,0),d);_o.rotateY(i*2.4);_o.scale.setScalar(.17*s.bo[i]*ss(.8*b[i],.8*b[i]+.06,grow.value[s.k])+1e-5);_o.updateMatrix();s.im.setMatrixAt(i-o,_o.matrix)}s.im.instanceMatrix.needsUpdate=true}
+function addSkill(s,k){s.k=k;s.min=s.min||0;s.hits=0;s.pr=Object.assign(DP.blank(),s.pr);s.g=Math.min(1.12,gFor(s.done)+s.min*.0011+s.pr.b.length*REACH);s.gv=mine?0:s.g;const L=tree.limbs[k];s.pts=s.steps.map((_,i)=>stepAt(L,i));
  const m=petal(s.c);s.mat=m;s.fl=s.pts.map((p,i)=>{const g=new T.Group();g.position.copy(p);g.rotation.set(.35*Math.sin(i*4+k),i*2.1+k,.35*Math.cos(i*3+k));const a=new T.Mesh(FO,m),b=new T.Mesh(FB,m),c=new T.Mesh(core,new T.MeshStandardMaterial({color:'#ffd873',emissive:'#ffb640',emissiveIntensity:.5,roughness:.6}));c.position.y=.05;g.add(a,b,c);g.a=a;g.b=b;g.c=c;g.o=i<s.done?1:0;me.add(g);return g});
+ if(s.do=='piano'){s.im=new T.InstancedMesh(FO,m,DAYS);s.im.count=0;s.im.frustumCulled=false;s.bo=s.pr.b.map(()=>1);me.add(s.im)}
  const el=document.createElement('button');el.className='tag off';el.dataset.glass='';el.style.setProperty('--c',s.c);el.onclick=()=>openLimb(s);$('tags').append(el);s.el=el;live.push(s)}
 SKILLS.forEach(addSkill);main=live[0];label();
 NB.forEach(n=>{const e=document.createElement('div');e.className='tag off';e.dataset.glass='';e.textContent=n.t;$('tags').append(e);n.el=e});
@@ -99,8 +118,8 @@ function goTree(){hush();if(cur)cur.undo=null;Sound.ev('home');mode='tree';cur=n
 const nav=()=>$('grove').textContent=mode=='tree'?'Grove':'My Skill Tree';
 function openLimb(s){hush();Sound.ev('limb',s.k);mode='limb';cur=s;nav();NB.forEach(n=>n.o.visible&&(n.hide=1));const L=tree.limbs[s.k],m=grown(at(L.p,.5*Math.min(1,s.g)+.08));m.y+=.35;toToday();
  const left=s.steps.length-s.done;
- panel(`<div class="bar"><button data-a="back">Back to tree</button></div><h2>${esc(s.n)}</h2>${s!=main&&s.hits>2?`<div class="ask"><b>${esc(s.n)} keeps pulling you back.</b>Want to go deep? It would take the light from ${esc(main.n)}, which rests and keeps every bloom.<div class="row"><button data-a="main">Go deep</button><button data-a="notyet">Not yet</button></div></div>`:''}<p>${s==main?'Your main branch. ':'Resting. '}${left?`${s.done} of 6 steps in bloom. Next up: ${esc(s.steps[s.done])}.`:'All six steps in bloom. Teach someone.'}</p>${left?'<button class="know" data-a="know">I already know this</button>':''}${s.undo?'<button class="quiet" data-a="undo">Undo that</button>':''}
- <h3>Time today${s.min?`: ${s.min} minutes`:''}</h3><div class="row">${[15,30,60].map(m=>`<button data-a="log" data-m="${m}">${m} min</button>`).join('')}</div>
+ panel(`<div class="bar"><button data-a="back">Back to tree</button></div><h2>${esc(s.n)}</h2>${s!=main&&s.hits>2?`<div class="ask"><b>${esc(s.n)} keeps pulling you back.</b>Want to go deep? It would take the light from ${esc(main.n)}, which rests and keeps every bloom.<div class="row"><button data-a="main">Go deep</button><button data-a="notyet">Not yet</button></div></div>`:''}<p>${s==main?'Your main branch. ':'Resting. '}${left?`${s.done} of 6 steps in bloom. Next up: ${esc(s.steps[s.done])}.`:'All six steps in bloom. Teach someone.'}</p>${s.do!='piano'?'':practiced(s)?`<div class="ask"><b>Today is done.</b>Next time: ${esc(DP.song(s.pr,s.done).t)}.<div class="row"><button data-a="daily">Play today again</button></div></div>`:`<button class="go two" data-a="daily"><b>${s.pr.at?.[0]==DP.day()?'Finish today':"Today's practice"}</b><small>${esc(DP.song(s.pr,s.done).t)}, about 5 minutes</small></button>`}${left?'<button class="know" data-a="know">I already know this</button>':''}${s.undo?'<button class="quiet" data-a="undo">Undo that</button>':''}
+ <h3>Time today${todayMin(s)?`: ${todayMin(s)} minute${todayMin(s)>1?'s':''}`:''}${s.min>todayMin(s)?`, ${s.min} in all`:''}</h3><div class="row">${[15,30,60].map(m=>`<button data-a="log" data-m="${m}">${m} min</button>`).join('')}</div>
  <h3>Steps</h3>${s.steps.map((t,i)=>i>s.done&&!s.all?'':`<button class="step ${i<s.done?'':i==s.done?'next':'later'}" style="--c:${s.c}" data-a="step" data-i="${i}"><i></i><span>${esc(t)}</span><small>${i<s.done?s.how?.[i]||'Bloomed':i==s.done?'Next':''}</small></button>`).join('')}${left>1&&!s.all?'<button class="quiet" data-a="path">Show the whole path</button>':''}${s!=main&&s.hits<3?'<button class="quiet" data-a="main">Make this my main branch</button>':''}`);
  setView({f:m,d:phone()?9.5:7.6,y:yawFor(s)+.42,p:-.02,dof:.32});shift()}
 const knowBtn=(s,i)=>i>=s.done?'<button data-a="know">I already know this</button>':'';
@@ -139,17 +158,17 @@ $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a
  if(a=='back')goTree();if(a=='limb')openLimb(s);if(a=='step')openStep(s,+b.dataset.i);
  if(a=='main'){main=s;s.hits=0;label();openLimb(s);burst(s);toast(`${s.n} has the light`)}if(a=='notyet'){s.hits=0;openLimb(s)}if(a=='path'){s.all=1;openLimb(s)}
  if(a=='quiz')quiz.open([...live.map(s=>[s.n,s.done]),...seeds.map(o=>[o.n,o.done])],main.n);
- if(a=='log'){const m=+b.dataset.m;Sound.ev('time',m);s.undo=null;s.min+=m;s.hits++;s.g=Math.min(1.12,s.g+m*.0011);label();openLimb(s);burst(s);toast(`${m} minutes. New leaves on ${s.n}`)}
+ if(a=='log'){const m=+b.dataset.m;Sound.ev('time',m);s.undo=null;s.day=[dayKey(),todayMin(s)+m];s.min+=m;s.hits++;s.g=Math.min(1.12,s.g+m*.0011);label();openLimb(s);burst(s);toast(`${m} minutes. New leaves on ${s.n}`)}
  if(a=='skip'){s.undo=null;setDone(s,li,'Known');openStep(s,li);burst(s);toast('Earlier steps counted as known')}
  if(a=='done'){Sound.ev('bloom');s.undo=null;s.done++;s.g=Math.max(s.g,gFor(s.done));label();hush();const p=world(s.pts[li]);pour(p.clone().add(V(0,-.3,0)),p,s.c,1.1);mode='limb';toast(`${s.steps[li]} is in bloom`);clearTimeout(next);next=setTimeout(()=>{if(cur==s&&mode=='limb')openLimb(s)},still?0:1900);panel('')}
- if(a=='know')openKnow(s);if(a=='check')openCheck(s);
+ if(a=='daily')openDaily(s);if(a=='skippart')prac.next();if(a=='lights')prac.lights();if(a=='enough')endDaily(prac);if(a=='know')openKnow(s);if(a=='check')openCheck(s);
  if(a=='claim'){const n=+b.dataset.i+1,u={done:s.done,g:s.g,how:{...s.how}};setDone(s,n,'Known');s.undo=u;Sound.ev('bloom');openLimb(s);burst(s);toast(n-u.done>1?`${n-u.done} steps in bloom`:`${s.steps[n-1]} is in bloom`)}
  if(a=='undo'){Object.assign(s,s.undo);s.undo=null;label();openLimb(s);toast('Undone')}
  if(a=='hear')lesson?.listen();if(a=='again'){lesson?.restart();$('pgo').hidden=true}
  if(a=='pollen'){Sound.ev('pollen');const n=NB[1];pour(V(0,6,0),n.o.position.clone().add(V(0,3.4,0)),'#ff9fbe',5);setTimeout(()=>{n.g[0]=Math.min(1.1,n.g[0]+.35);toast('A piano branch took on the beginner’s tree')},still?0:2300)}};
 let next;
 $('night').onclick=()=>{nightT=1-nightT;Sound.ev('night',nightT);$('night').setAttribute('aria-pressed',!!nightT);$('night').textContent=nightT?'Day':'Night'};
-$('grove').onclick=()=>mode=='tree'?openGrove():goTree();$('plant').onclick=openPlant;
+$('grove').onclick=()=>mode=='tree'?openGrove():goTree();$('plant').onclick=openPlant;$('today').onclick=()=>openDaily(player());
 $('age').oninput=e=>{intro=false;slid=performance.now();age=e.target.value/1000};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!quiz.on)mode=='lesson'?openLimb(cur):goTree()});
 
@@ -167,6 +186,38 @@ function pianoStep(s,i){const p=PIANO[i],[id,t,by,len]=p.v,now=i==s.done;
  <div class="row"><button data-a="hear">Hear it</button><button data-a="again">Start over</button></div>
  <button class="go" id="pgo" data-a="${now?'done':'limb'}" hidden>${now?'Bloom this step':'Back to Piano'}</button>${now?'<button class="quiet" id="preal" data-a="done">I played it on a real piano</button>':i>s.done?'<button class="quiet" data-a="skip">Start here instead</button>':''}`,'lesson');
  lesson=makeLesson($('film'),p,s.c,{msg:m=>$('pm').textContent=(Sound.on?'':'Sound is off. ')+m,done:(c,n)=>{$('pm').textContent=c==n?`All ${n} on the first try.`:`Finished. ${c} of ${n} on the first try.`;$('pgo').hidden=false;$('preal')?.remove();$('pgo').scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})}})}
+
+// ---------- today's practice: remember, learn, play
+let prac=null;
+function openDaily(s){hush();clearTimeout(next);mode='lesson';cur=s;li=Math.min(s.done,5);nav();toToday();Sound.ev('lesson');
+ const now=DP.day(),song=practiced(s)&&DAILY.find(x=>x.id==s.pr.song)||DP.song(s.pr,s.done),old=DP.recall(s.pr,song.id),from=s.pr.at?.[0]==now?s.pr.at[1]:0,warm=old||(s.done>=3?DAILY.find(x=>x.id=='ode'):null);
+ const parts=[warm?{h:'Remember',t:warm.t,say:`Just the first line, from memory. Start on ${nameOf(warm.song[0][0].at(-1))}.`,st:{lo:warm.lo,hi:warm.hi,dark:1,blind:1,seq:warm.song.slice(0,warm.line)},rounds:1,old:warm}:{h:'Warm up',t:'Find your place',say:PIANO[0].say,st:{...PIANO[0]},rounds:1},
+  {h:'Learn',t:song.learn,say:song.say,st:{lo:song.lo,hi:song.hi,seq:song.drill},rounds:3,hear:1},{h:'Play',t:song.t,say:'',st:{lo:song.lo,hi:song.hi,seq:song.song},rounds:song.beats>50?3:song.beats>40?4:5,hear:1,song:1}];
+ const p=prac={s,song,parts,i:from,round:0,ms:s.pr.at?.[0]==now?s.pr.at[2]:0,seen:0,plays:0,best:0,
+  tick(){const t=performance.now();if(p.seen)p.ms+=Math.min(20000,t-p.seen);p.seen=t},
+  lights(){const q=p.parts[p.i];q.lit=1;q.st.dark=q.st.blind=0;lesson.restart();$('plit')?.remove()},
+  next(){p.i++;p.round=0;s.pr.at=[now,p.i,Math.round(p.ms)];save();show()}};
+ function show(){hush();const q=p.parts[p.i];p.seen=0;
+  panel(`<div class="bar"><button data-a="limb">Stop here</button><span>Practice ${s.pr.b.length+1}</span></div><div class="prog" role="img" aria-label="Part ${p.i+1} of 3">${p.parts.map((x,j)=>`<i class="${j<p.i?'full':''}"><b></b></i>`).join('')}</div>
+  <h2><small>${q.h}</small>${esc(q.t)}</h2>${q.say?`<p>${esc(q.say)}</p>`:''}<canvas id="film" class="keys" aria-label="Piano keyboard. Tap the keys, or use the letter keys on a computer."></canvas><p id="pm" aria-live="polite"></p>
+  <div class="row">${q.hear?'<button data-a="hear">Hear it</button>':''}${q.old?'<button id="plit" data-a="lights">Turn the lights on</button>':''}${q.song?'<button id="penough" data-a="enough" hidden>That is enough today</button>':'<button data-a="skippart">Skip this part</button>'}</div>`,'lesson');
+  const L=lesson=makeLesson($('film'),q.st,s.c,{msg:m=>{if(lesson&&lesson!=L)return;p.tick();$('pm').textContent=(Sound.on?'':'Sound is off. ')+m},done(c,n){p.tick();p.round++;bar();let m=c==n?`All ${n} on the first try.`:`${c} of ${n} on the first try.`;
+   if(!q.old&&!p.i)s.pr.found=1;
+   if(q.old&&!q.lit){const o=s.pr.d[q.old.id];if(o){if(o.r)m+=o.r[0]<c?` Last time it was ${o.r[0]}.`:o.r[0]==c?' Same as last time.':'';o.r=[c,n]}}
+   if(q.song){p.plays++;p.best=Math.max(p.best,c/n);$('penough').hidden=false}
+   const more=p.round<q.rounds;$('pm').textContent=m+(more?p.round==q.rounds-1?' Last time through.':` ${q.rounds-p.round} to go.`:'');
+   setTimeout(()=>{if(lesson!=L)return;if(more)L.restart();else if(q.song)endDaily(p);else p.next()},still?1400:2400)}});
+  bar();if(q.hear)setTimeout(()=>{if(lesson==L&&!L.i&&!L.demo)L.listen()},1100);shift()}
+ const bar=()=>{const q=p.parts[p.i],b=document.querySelectorAll('.prog b')[p.i];if(b)b.style.width=p.round/q.rounds*100+'%'};
+ show();setView({f:grown(s.pts[li]).add(V(0,.1,0)),d:phone()?2.9:2.5,y:yawFor(s)+.3,p:.17,dof:.85});shift()}
+function endDaily(p){const s=p.s,now=DP.day(),first=!practiced(s),m=Math.max(1,Math.round(p.ms/60000)),u=p.song;let spot=null;hush();mode='limb';s.undo=null;
+ s.pr.d[u.id]={...s.pr.d[u.id],t:now};const w=p.parts[0].old;if(w&&s.pr.d[w.id])s.pr.d[w.id].t=now;s.pr.at=null;s.day=[dayKey(),todayMin(s)+m];s.min+=m;s.g=Math.min(1.12,s.g+m*.0011+(first?REACH:0));
+ const was=s.done,pv=PROVES[u.id]||0;if(pv>was&&(u.id!='buns'||s.pr.found))setDone(s,pv,'Played');
+ if(first){s.pr.last=now;s.pr.song=u.id;const top=Math.min(.94,s.g/.8-.1);spot=daySpot(s,top,phone()?2.7:2.3);s.pr.b.push(+spot.t.toFixed(3))}label();const nx=DP.song(s.pr,s.done),n=s.pr.b.length,left=s.done<6;
+ panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button></div><h2>${first?'A new flower opened':'Good. Twice in one day'}</h2><p>You played ${esc(u.t)} and spent ${m} minute${m>1?'s':''} at the keys.</p>${s.done>was?`<p><b>${s.done-was>1?`${s.done-was} steps are`:'This step is'} in bloom too: ${esc(s.steps.slice(was,s.done).join(', '))}.</b></p>`:''}
+ ${mine?`<p>${n==1?'That is your first practice. Its flower stays on your tree, even if you take a week off.':`${n} practices, ${n} small flowers. They stay, even if you take a week off.`}</p>`:'<p>This is the sample tree, so today is not saved. Grow your own and it will be.</p>'}
+ <div class="ask"><b>Next time: ${esc(nx.t)}</b>${esc(nx.learn)}.</div>${mine?'<button class="go" data-a="back">See the whole tree</button>':'<button class="go" data-a="quiz">Grow my own tree</button>'}${left?`<button class="quiet" data-a="step" data-i="${s.done}">Keep going: ${esc(s.steps[s.done])}</button>`:''}`);
+ Sound.ev('bloom');const q=grown(dayAt(s,n-1)[0]);pour(world(q).add(V(0,-.5,0)),world(q),s.c,1);setView({f:q.clone().add(V(0,.05,0)),d:phone()?2.7:2.3,y:spot?.y??yawFor(s)+.3,p:spot?.p??.2,dof:.7});shift()}
 
 // ---------- touch: drag to look, wheel or pinch to travel between levels
 {const pt=new Map(),c=$('gl');let pd=0,moved=0,lock=0;
@@ -196,9 +247,10 @@ const px=t=>v2().set(1/t.width,1/t.height);
 
 const fogD=new T.Color(.46,.42,.46),fogN=new T.Color(.035,.075,.105),c1=new T.Color();
 const elsG=()=>[...document.querySelectorAll('[data-glass]')].filter(e=>!e.hidden);
+const lowest=()=>$('today').hidden?90:156;
 function tagAt(el,p,show,taken){const s=p.clone().project(cam),off=!show||s.z>1||Math.abs(s.x)>1.05||Math.abs(s.y)>1.05;if(off){el.classList.add('off');return}const w=el.offsetWidth,h=el.offsetHeight;
- let x=cl((s.x*.5+.5)*innerWidth-w/2,10,(!phone()&&!$('panel').hidden?$('panel').offsetLeft:innerWidth)-w-10),y=cl((.5-s.y*.5)*innerHeight-h/2,phone()?70:78,innerHeight-h-90);
- const y0=y,hit=()=>taken.some(b=>x<b[0]+b[2]+4&&x+w+4>b[0]&&y<b[1]+b[3]&&y+h>b[1]),lo=phone()?70:78;let k=0;for(;k<9;k++){y=y0+(k%2?-1:1)*Math.ceil(k/2)*24;if(y>=lo&&y<=innerHeight-h-90&&!hit())break}if(k==9){el.classList.add('off');return}
+ let x=cl((s.x*.5+.5)*innerWidth-w/2,10,(!phone()&&!$('panel').hidden?$('panel').offsetLeft:innerWidth)-w-10),y=cl((.5-s.y*.5)*innerHeight-h/2,phone()?70:78,innerHeight-h-lowest());
+ const y0=y,hit=()=>taken.some(b=>x<b[0]+b[2]+4&&x+w+4>b[0]&&y<b[1]+b[3]&&y+h>b[1]),lo=phone()?70:78;let k=0;for(;k<9;k++){y=y0+(k%2?-1:1)*Math.ceil(k/2)*24;if(y>=lo&&y<=innerHeight-h-lowest()&&!hit())break}if(k==9){el.classList.add('off');return}
  el.classList.remove('off');taken.push([x,y,w,h]);const o=el._p||[x,y];el._p=[lerp(o[0],x,.35),lerp(o[1],y,.35)];el.style.transform=`translate(${el._p[0]}px,${el._p[1]}px)`}
 
 let tune=1,cost=0,last=0,frames=0,shT=0;
@@ -212,7 +264,7 @@ function frame(ms,manual){if(!manual)requestAnimationFrame(frame);const rawDt=Ma
  if(intro){age=1;ageV=Math.min(1,ageV+Math.min(.3,rawDt)/6.5);if(ageV>=1){intro=false;Sound.ev('grown')}}else ageV=still?age:lerp(ageV,age,1-Math.exp(-dt*7));if(Math.abs(ageV-age)<.0005&&!intro)ageV=age;Sound.grow(ageV,intro||performance.now()-slid<1500);
  {const z=size0();if(Math.abs(szV-z)>.0005){szV=lerp(szV,z,still?1:1-Math.exp(-dt*1.2));dirty=true}else szV=z}const sc0=(.10+.90*ss(0,.92,ageV))*szV;me.scale.setScalar(sc0);me.position.y=0;
  for(let k=0;k<LIMBS;k++){const s=live.find(s=>s.k==k),g=s?(s.gv=lerp(s.gv,s.g,still?1:1-Math.exp(-dt*1.5))):k==CROWN?lerp(.62,1.12,szV*2-1):0,st=k==CROWN?.06:.12+(k*5%7)*.055;const v=g*ss(st,Math.min(1,st+.6),ageV);if(Math.abs(v-grow.value[k])>1e-4)dirty=true;grow.value[k]=v}
- for(const s of live){s.mat.emissiveIntensity=.07+U.uNight.value*1.3;s.fl.forEach((f,i)=>{const on=i<s.done?1:0;f.o=lerp(f.o,on,still?1:1-Math.exp(-dt*2.4));const vis=ss(stepB(i)+.04,stepB(i)+.11,grow.value[s.k]);const isN=i==s.done;f.visible=vis>.01&&(on||(isN&&(s==main||s==cur))||f.o>.02);const z=.33*vis;f.a.visible=f.o>.03;f.a.scale.setScalar(z*f.o*(.9+.1*Math.sin(T0*1.1+i)));f.b.visible=f.o<.97;f.b.scale.setScalar(z*(1-f.o)*(1.05+.12*Math.sin(T0*2.6)));f.c.scale.setScalar(z*2.6*(.25+.75*f.o))})}
+ for(const s of live){s.mat.emissiveIntensity=.07+U.uNight.value*1.3;if(s.im)dayFlowers(s,dt);s.fl.forEach((f,i)=>{const on=i<s.done?1:0;f.o=lerp(f.o,on,still?1:1-Math.exp(-dt*2.4));const vis=ss(stepB(i)+.04,stepB(i)+.11,grow.value[s.k]);const isN=i==s.done;f.visible=vis>.01&&(on||(isN&&(s==main||s==cur))||f.o>.02);const z=.33*vis;f.a.visible=f.o>.03;f.a.scale.setScalar(z*f.o*(.9+.1*Math.sin(T0*1.1+i)));f.b.visible=f.o<.97;f.b.scale.setScalar(z*(1-f.o)*(1.05+.12*Math.sin(T0*2.6)));f.c.scale.setScalar(z*2.6*(.25+.75*f.o))})}
  for(const n of NB)n.u.value.forEach((v,i)=>n.u.value[i]=lerp(v,n.g[i],1-Math.exp(-dt*1.2)));
  if(P.k.value<1.02)P.k.value+=dt/(P.sp.value>4?3.2:2.1);stream.visible=P.k.value<1.02&&!still;
  // light
@@ -244,9 +296,9 @@ function frame(ms,manual){if(!manual)requestAnimationFrame(frame);const rawDt=Ma
  f.n.value=n;run(fm,null);
  if(frames==2)$('load').hidden=true
 }
-window.__st={sc,sky,frame,want,now,live,openLimb,openStep,openGrove,goTree,get q(){return q},get cost(){return cost},fit,rd,set(a,b){age=ageV=a;intro=false;if(b!=null){nightT=b;U.uNight.value=b}},run(s){for(let i=0;i<s*30;i++)frame(last+33,1)}};
+window.__st={sc,sky,frame,want,now,live,openLimb,openStep,openGrove,goTree,get q(){return q},get cost(){return cost},get lesson(){return lesson},get prac(){return prac},daySpot,fit,rd,set(a,b){age=ageV=a;intro=false;if(b!=null){nightT=b;U.uNight.value=b}},run(s){for(let i=0;i<s*30;i++)frame(last+33,1)}};
 const quiz=makeQuiz($('quiz'),{onSkip(){goTree()},onDone(list,m){const old=new Map(mine?live.map(s=>[s.n,s]):[]);list.sort((a,b)=>(b.n==m)-(a.n==m));
- const full=list.map(o=>({...o,min:old.get(o.n)?.min||0,how:old.get(o.n)?.how,done:old.has(o.n)&&Math.abs(old.get(o.n).done-o.done)<2?old.get(o.n).done:o.done}));
+ const full=list.map(o=>({...o,min:old.get(o.n)?.min||0,how:old.get(o.n)?.how,day:old.get(o.n)?.day,pr:old.get(o.n)?.pr,done:old.has(o.n)&&Math.abs(old.get(o.n).done-o.done)<2?old.get(o.n).done:o.done}));
  build(full.slice(0,9),m,full.slice(9).map(({n,done})=>({n,done})));goTree();want.y=yawFor(main)+.42;if(still)ageV=age=1;else{ageV=.04;age=1;intro=true}$('age').value=1000;toast(`${main.n} leads your tree`)}});
 __st.build=build;__st.quiz=quiz;
 {let d=null;try{d=JSON.parse(localStorage.getItem('skilltree1'))}catch{}if(d?.s?.length){build(d.s,d.m,d.seeds);szV=size0();want.y=yawFor(main)+.42}else quiz.open()}

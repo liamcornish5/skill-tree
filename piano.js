@@ -23,7 +23,7 @@ const CHECK=(()=>{const E=[64,64,65,67,67,65,64,62],r=(ask,lo,hi,seq)=>({ask,lo,
  r('',60,76,[[[60,64,67],1,'Play a C chord. Start on the first C.'],[[65,69,72],1,'Now an F chord. Start on F.'],[[67,71,74],1,'Now a G chord. Start on G.']]),
  r('Ode to Joy again, first eight notes, both hands. Low C under the first note, low G under the fifth.',48,67,E.map((k,i)=>i%4?[k]:[i?55:48,k]))]})();
 const NAMES=['C','C sharp','D','E flat','E','F','F sharp','G','A flat','A','B flat','B'],nameOf=m=>NAMES[m%12],isBlack=m=>[1,3,6,8,10].includes(m%12);
-const PCKEYS={z:48,x:50,c:52,v:53,b:55,n:57,m:59,a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72,o:73,l:74,p:75,';':76};
+const PCKEYS={z:48,x:50,c:52,v:53,b:55,n:57,m:59,a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72,o:73,l:74,p:75,';':76,"'":77,']':78,'\\':79};
 function makeLesson(cv,step,color,{msg,done,fail}){
  const x=cv.getContext('2d'),whites=[];for(let m=step.lo;m<=step.hi;m++)if(!isBlack(m))whites.push(m);
  let at=0;const seq=step.seq.map(([k,d,f])=>{const r={k,d,f,b:at};at+=d;return r}),total=at,down=new Map(),lit=new Map(),pts=new Map();

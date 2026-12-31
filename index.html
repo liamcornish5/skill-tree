@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Skill Tree</title>
-<meta name="claude:search" content="An interactive 3D app mockup of a realistic tree where every limb is a skill, such as piano, chess or drones. Drag to look around, zoom into a limb, open a lesson in a glass panel, log time and watch the branch grow. Includes a seed to today slider, night glow and a shared grove. Has a welcome quiz of hobbies, six piano lessons with a playable keyboard and calm piano sound. Also a hobby tracker or learning tree concept.">
+<meta name="claude:search" content="An interactive 3D app mockup of a realistic tree where every limb is a skill, such as piano, chess or drones. Drag to look around, zoom into a limb, open a lesson in a glass panel, log time and watch the branch grow. Includes a seed to today slider, night glow and a shared grove. Has a welcome quiz of hobbies, six piano lessons with a playable keyboard, a five minute daily practice and calm piano sound. Also a hobby tracker or learning tree concept.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -18,6 +18,7 @@
 </nav>
 
 <div id="dock">
+  <button id="today" hidden></button>
   <label id="time" data-glass><span>Seed</span><input id="age" type="range" min="0" max="1000" value="1000" aria-label="Age of the tree"><span>Today</span></label>
   <button id="plant" data-glass>Plant a branch</button>
 </div>
@@ -35,5 +36,6 @@
 <script src="quiz.js"></script>
 <script src="sound.js"></script>
 <script src="piano.js"></script>
+<script src="daily.js"></script>
 <script src="app.js"></script>
 </body></html>

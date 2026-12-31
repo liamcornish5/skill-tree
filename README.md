@@ -2,6 +2,8 @@
 
 An early mockup of an app for learning hobbies. Every hobby is a branch on one living tree. Finish a step and it blooms. Put in time and new leaves grow.
 
+**Play it: https://liamcornish5.github.io/skill-tree/**
+
 ## What to try
 
 1. Turn your sound on.

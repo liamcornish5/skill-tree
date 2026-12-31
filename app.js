@@ -60,12 +60,12 @@ const FO=flowerGeo(true),FB=flowerGeo(false),core=new T.IcosahedronGeometry(.085
 const stepB=i=>.8*stepT(i),gFor=d=>d>=6?1.12:stepB(d)+.115;
 const live=[];let main=null,mine=false,seeds=[],szV=1;
 const slot=k=>k<6?{c:SKILLS[k].c}:{c:SPARE[k-6].c},known={Hiking:3,Backpacking:3,Meditation:5};
-const save=()=>{if(mine)try{localStorage.setItem('skilltree1',JSON.stringify({s:live.map(({n,k,done,min})=>({n,k,done,min})),m:main.n,seeds}))}catch{}};
+const save=()=>{if(mine)try{localStorage.setItem('skilltree1',JSON.stringify({s:live.map(({n,k,done,min,how})=>({n,k,done,min,how})),m:main.n,seeds}))}catch{}};
 // one bright label with its next step, the rest stay quiet
 function label(){for(const s of live){const m=s==main;s.el.className='tag off'+(m?'':' rest');if(m)s.el.dataset.glass='';else delete s.el.dataset.glass;s.el.innerHTML=`<i></i><span>${esc(s.n)}</span>${m&&s.done<6?`<small>Next: ${esc(s.steps[s.done])}</small>`:''}`}
  {const p=live.some(s=>s.do=='piano');$('what').textContent=(mine?'Your tree. ':'Sample tree. ')+(p?'Only Piano has real lessons.':'Steps are samples.')};$('plant').textContent='Plant a branch';save()}
 const size0=()=>mine?.5+.5*ss(0,6,Math.max(0,...live.map(s=>s.done+s.min/120))):1; // depth makes it tall, breadth makes it full
-function newSkill(o,k){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1,b=j>=0?SKILLS[j]:null;return{n:o.n,...slot(k),done:o.done||0,min:o.min||0,do:b?b.do:'seed',steps:b?b.steps:ownSteps(o.n)}}
+function newSkill(o,k){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1,b=j>=0?SKILLS[j]:null;return{n:o.n,...slot(k),done:o.done||0,min:o.min||0,how:o.how||{},do:b?b.do:'seed',steps:b?b.steps:ownSteps(o.n)}}
 // swap the sample for a tree made from someone's answers
 function build(list,m,extra){for(const s of live){s.fl.forEach(g=>me.remove(g));s.el.remove()}live.length=0;mine=true;const used=new Set(),put=[];
  list.forEach(o=>{if(o.k==null){const i=SKILLS.findIndex(s=>s.n==o.n),j=i>=0?i:known[o.n]??-1;if(j>=0&&!used.has(j))o.k=j}if(o.k!=null)used.add(o.k)});
@@ -95,16 +95,31 @@ const toToday=()=>{intro=false;age=1;$('age').value=1000};
 function setView(o){Object.assign(want,o);const t=6.2832;want.y=now.y+((((want.y-now.y)%t)+t*1.5)%t-t/2);idle=0}
 function shift(){document.body.classList.toggle('deep',mode!='tree');const p=$('panel');if(p.hidden){want.sx=want.sy=0;return}if(phone()){want.sx=0;want.sy=.25}else{want.sx=(p.offsetWidth+20)/innerWidth/2;want.sy=0}}
 const yawFor=s=>Math.PI/2-tree.limbs[s.k].az;
-function goTree(){Sound.ev('home');mode='tree';cur=null;panel('');nav();NB.forEach(n=>n.o.visible&&(n.hide=1));setView(home());shift()}
+function goTree(){hush();if(cur)cur.undo=null;Sound.ev('home');mode='tree';cur=null;panel('');nav();NB.forEach(n=>n.o.visible&&(n.hide=1));setView(home());shift()}
 const nav=()=>$('grove').textContent=mode=='tree'?'Grove':'My Skill Tree';
-function openLimb(s){Sound.ev('limb',s.k);mode='limb';cur=s;nav();NB.forEach(n=>n.o.visible&&(n.hide=1));const L=tree.limbs[s.k],m=grown(at(L.p,.5*Math.min(1,s.g)+.08));m.y+=.35;toToday();
+function openLimb(s){hush();Sound.ev('limb',s.k);mode='limb';cur=s;nav();NB.forEach(n=>n.o.visible&&(n.hide=1));const L=tree.limbs[s.k],m=grown(at(L.p,.5*Math.min(1,s.g)+.08));m.y+=.35;toToday();
  const left=s.steps.length-s.done;
- panel(`<div class="bar"><button data-a="back">Back to tree</button></div><h2>${esc(s.n)}</h2>${s!=main&&s.hits>2?`<div class="ask"><b>${esc(s.n)} keeps pulling you back.</b>Want to go deep? It would take the light from ${esc(main.n)}, which rests and keeps every bloom.<div class="row"><button data-a="main">Go deep</button><button data-a="notyet">Not yet</button></div></div>`:''}<p>${s==main?'Your main branch. ':'Resting. '}${left?`${s.done} of 6 steps in bloom. Next up: ${esc(s.steps[s.done])}.`:'All six steps in bloom. Teach someone.'}</p>
+ panel(`<div class="bar"><button data-a="back">Back to tree</button></div><h2>${esc(s.n)}</h2>${s!=main&&s.hits>2?`<div class="ask"><b>${esc(s.n)} keeps pulling you back.</b>Want to go deep? It would take the light from ${esc(main.n)}, which rests and keeps every bloom.<div class="row"><button data-a="main">Go deep</button><button data-a="notyet">Not yet</button></div></div>`:''}<p>${s==main?'Your main branch. ':'Resting. '}${left?`${s.done} of 6 steps in bloom. Next up: ${esc(s.steps[s.done])}.`:'All six steps in bloom. Teach someone.'}</p>${left?'<button class="know" data-a="know">I already know this</button>':''}${s.undo?'<button class="quiet" data-a="undo">Undo that</button>':''}
  <h3>Time today${s.min?`: ${s.min} minutes`:''}</h3><div class="row">${[15,30,60].map(m=>`<button data-a="log" data-m="${m}">${m} min</button>`).join('')}</div>
- <h3>Steps</h3>${s.steps.map((t,i)=>i>s.done&&!s.all?'':`<button class="step ${i<s.done?'':i==s.done?'next':'later'}" style="--c:${s.c}" data-a="step" data-i="${i}"><i></i><span>${esc(t)}</span><small>${i<s.done?'Bloomed':i==s.done?'Next':''}</small></button>`).join('')}${left>1&&!s.all?'<button class="quiet" data-a="path">Show the whole path</button>':''}${s!=main&&s.hits<3?'<button class="quiet" data-a="main">Make this my main branch</button>':''}`);
+ <h3>Steps</h3>${s.steps.map((t,i)=>i>s.done&&!s.all?'':`<button class="step ${i<s.done?'':i==s.done?'next':'later'}" style="--c:${s.c}" data-a="step" data-i="${i}"><i></i><span>${esc(t)}</span><small>${i<s.done?s.how?.[i]||'Bloomed':i==s.done?'Next':''}</small></button>`).join('')}${left>1&&!s.all?'<button class="quiet" data-a="path">Show the whole path</button>':''}${s!=main&&s.hits<3?'<button class="quiet" data-a="main">Make this my main branch</button>':''}`);
  setView({f:m,d:phone()?9.5:7.6,y:yawFor(s)+.42,p:-.02,dof:.32});shift()}
+const knowBtn=(s,i)=>i>=s.done?'<button data-a="know">I already know this</button>':'';
+// two ways to skip ahead: play a quick check, or just say so
+function openKnow(s){hush();mode='limb';cur=s;nav();const quick=s.do=='piano'&&s.done<5;
+ panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button></div><h2>Show what you know</h2>${quick?`<p>Play short rounds with no lights and no hints. Every step you pass blooms right away.</p><button class="go" data-a="check">Play a quick check</button><h3>Or take my word for it</h3><p class="tight">Tap the furthest step you can already do.</p>`:`<p>Tap the furthest step you can already do. Everything up to it blooms.</p>`}
+ ${s.steps.map((t,i)=>i<s.done?'':`<button class="step" style="--c:${s.c}" data-a="claim" data-i="${i}"><i></i><span>${esc(t)}</span></button>`).join('')}`);shift()}
+const setDone=(s,n,how)=>{s.how||={};for(let j=s.done;j<n;j++)s.how[j]=how;s.done=n;s.g=Math.max(s.g,gFor(n));label()};
+function openCheck(s,from=s.done){hush();const i=s.done;if(i>=5)return checkEnd(s,from,1);mode='lesson';cur=s;li=i;nav();toToday();
+ panel(`<div class="bar"><button data-a="limb">Stop the check</button><span>Step ${i+1} of 5</span></div><h2>${esc(s.steps[i])}</h2><canvas id="film" class="keys" aria-label="Piano keyboard. Tap the keys, or use the letter keys on a computer."></canvas><p id="pm" class="ask2" aria-live="polite"></p>`,'lesson');
+ const L=lesson=makeLesson($('film'),CHECK[i],s.c,{msg:m=>$('pm').textContent=(Sound.on?'':'Sound is off. ')+m,
+  done(){$('pm').textContent=`Yes. Step ${i+1} is in bloom.`;setDone(s,i+1,'Proven');const p=world(s.pts[i]);pour(p.clone().add(V(0,-.3,0)),p,s.c,1.1);setTimeout(()=>{if(lesson==L)openCheck(s,from)},still?900:2000)},
+  fail(){$('pm').textContent='That is where the check ends.';setTimeout(()=>{if(lesson==L)checkEnd(s,from)},900)}});
+ setView({f:grown(s.pts[i]).add(V(0,.1,0)),d:phone()?2.9:2.5,y:yawFor(s)+.3,p:.17,dof:.85});shift()}
+function checkEnd(s,from,all){hush();mode='limb';const n=s.done-from,w=['No','One','Two','Three','Four','Five'][n];
+ panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button></div><h2>${n?`${w} step${n>1?'s':''} proven`:'Here is your starting point'}</h2><p>${all?`Only one is left, and it needs a real person listening.`:`${n?(n>1?'They are':'It is')+' in bloom on your tree. ':''}Your next step is ${esc(s.steps[s.done])}.`}</p><button class="go" data-a="step" data-i="${s.done}">${all?'Go to the last step':'Start there'}</button>${all?'':'<div class="row"><button data-a="check">Try it again</button><button data-a="know">Take my word for it</button></div>'}`);
+ setView({f:grown(at(tree.limbs[s.k].p,.5*Math.min(1,s.g)+.08)).add(V(0,.35,0)),d:phone()?9.5:7.6,y:yawFor(s)+.42,p:-.02,dof:.32});shift()}
 function openStep(s,i){mode='lesson';cur=s;li=i;nav();const p=grown(s.pts[Math.min(i,s.done,5)]);toToday();t0=T0;Sound.ev('lesson');
- if(s.do=='piano')pianoStep(s,i);else panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button></div><h2>${esc(s.steps[i])}</h2><canvas id="film" width="1040" height="585" aria-label="Demo animation for this lesson"></canvas>
+ if(s.do=='piano')pianoStep(s,i);else panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button>${knowBtn(s,i)}</div><h2>${esc(s.steps[i])}</h2><canvas id="film" width="1040" height="585" aria-label="Demo animation for this lesson"></canvas>
  <p>Demo animation. In the app, a creator's own video plays here.</p>${i<s.done?'<button class="go" data-a="limb">Already in bloom</button>':i==s.done?'<button class="go" data-a="done">I did it. Bloom this step</button>':'<button class="go" data-a="skip">Start here instead</button>'}`,'lesson');
  setView({f:p.add(V(0,.1,0)),d:phone()?2.9:2.5,y:yawFor(s)+.3,p:.17,dof:.85});shift()}
 function openGrove(){Sound.ev('grove');mode='grove';cur=null;nav();NB.forEach(n=>{n.o.visible=true;n.hide=0});
@@ -124,9 +139,12 @@ $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a
  if(a=='back')goTree();if(a=='limb')openLimb(s);if(a=='step')openStep(s,+b.dataset.i);
  if(a=='main'){main=s;s.hits=0;label();openLimb(s);burst(s);toast(`${s.n} has the light`)}if(a=='notyet'){s.hits=0;openLimb(s)}if(a=='path'){s.all=1;openLimb(s)}
  if(a=='quiz')quiz.open([...live.map(s=>[s.n,s.done]),...seeds.map(o=>[o.n,o.done])],main.n);
- if(a=='log'){const m=+b.dataset.m;Sound.ev('time',m);s.min+=m;s.hits++;s.g=Math.min(1.12,s.g+m*.0011);label();openLimb(s);burst(s);toast(`${m} minutes. New leaves on ${s.n}`)}
- if(a=='skip'){s.done=li;s.g=Math.max(s.g,gFor(s.done));label();openStep(s,li);burst(s);toast('Earlier steps counted as known')}
- if(a=='done'){Sound.ev('bloom');s.done++;s.g=Math.max(s.g,gFor(s.done));label();hush();const p=world(s.pts[li]);pour(p.clone().add(V(0,-.3,0)),p,s.c,1.1);mode='limb';toast(`${s.steps[li]} is in bloom`);clearTimeout(next);next=setTimeout(()=>{if(cur==s&&mode=='limb')openLimb(s)},still?0:1900);panel('')}
+ if(a=='log'){const m=+b.dataset.m;Sound.ev('time',m);s.undo=null;s.min+=m;s.hits++;s.g=Math.min(1.12,s.g+m*.0011);label();openLimb(s);burst(s);toast(`${m} minutes. New leaves on ${s.n}`)}
+ if(a=='skip'){s.undo=null;setDone(s,li,'Known');openStep(s,li);burst(s);toast('Earlier steps counted as known')}
+ if(a=='done'){Sound.ev('bloom');s.undo=null;s.done++;s.g=Math.max(s.g,gFor(s.done));label();hush();const p=world(s.pts[li]);pour(p.clone().add(V(0,-.3,0)),p,s.c,1.1);mode='limb';toast(`${s.steps[li]} is in bloom`);clearTimeout(next);next=setTimeout(()=>{if(cur==s&&mode=='limb')openLimb(s)},still?0:1900);panel('')}
+ if(a=='know')openKnow(s);if(a=='check')openCheck(s);
+ if(a=='claim'){const n=+b.dataset.i+1,u={done:s.done,g:s.g,how:{...s.how}};setDone(s,n,'Known');s.undo=u;Sound.ev('bloom');openLimb(s);burst(s);toast(n-u.done>1?`${n-u.done} steps in bloom`:`${s.steps[n-1]} is in bloom`)}
+ if(a=='undo'){Object.assign(s,s.undo);s.undo=null;label();openLimb(s);toast('Undone')}
  if(a=='hear')lesson?.listen();if(a=='again'){lesson?.restart();$('pgo').hidden=true}
  if(a=='pollen'){Sound.ev('pollen');const n=NB[1];pour(V(0,6,0),n.o.position.clone().add(V(0,3.4,0)),'#ff9fbe',5);setTimeout(()=>{n.g[0]=Math.min(1.1,n.g[0]+.35);toast('A piano branch took on the beginner’s tree')},still?0:2300)}};
 let next;
@@ -143,7 +161,7 @@ addEventListener('keydown',e=>{const m=PCKEYS[e.key.toLowerCase()];if(lesson&&mo
 addEventListener('keyup',e=>{const m=PCKEYS[e.key.toLowerCase()];if(lesson&&m)lesson.release(m)});
 const muteUI=()=>{const m=$('mute');m.setAttribute('aria-pressed',!Sound.on);m.setAttribute('aria-label',Sound.on?'Turn sound off':'Turn sound on');m.classList.toggle('no',!Sound.on)};$('mute').onclick=()=>{Sound.toggle();muteUI()};muteUI();
 function pianoStep(s,i){const p=PIANO[i],[id,t,by,len]=p.v,now=i==s.done;
- panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button></div><h2>${esc(s.steps[i])}</h2>
+ panel(`<div class="bar"><button data-a="limb">Back to ${esc(s.n)}</button>${knowBtn(s,i)}</div><h2>${esc(s.steps[i])}</h2>
  <a class="vid" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><b>${esc(t)}</b>${esc(by)}, ${len}. Opens YouTube.</span></a>
  <p>${esc(p.say)}</p><canvas id="film" class="keys" aria-label="Piano keyboard. Tap the keys, or use the letter keys on a computer."></canvas><p id="pm" aria-live="polite"></p>
  <div class="row"><button data-a="hear">Hear it</button><button data-a="again">Start over</button></div>
@@ -228,7 +246,7 @@ function frame(ms,manual){if(!manual)requestAnimationFrame(frame);const rawDt=Ma
 }
 window.__st={sc,sky,frame,want,now,live,openLimb,openStep,openGrove,goTree,get q(){return q},get cost(){return cost},fit,rd,set(a,b){age=ageV=a;intro=false;if(b!=null){nightT=b;U.uNight.value=b}},run(s){for(let i=0;i<s*30;i++)frame(last+33,1)}};
 const quiz=makeQuiz($('quiz'),{onSkip(){goTree()},onDone(list,m){const old=new Map(mine?live.map(s=>[s.n,s]):[]);list.sort((a,b)=>(b.n==m)-(a.n==m));
- const full=list.map(o=>({...o,min:old.get(o.n)?.min||0,done:old.has(o.n)&&Math.abs(old.get(o.n).done-o.done)<2?old.get(o.n).done:o.done}));
+ const full=list.map(o=>({...o,min:old.get(o.n)?.min||0,how:old.get(o.n)?.how,done:old.has(o.n)&&Math.abs(old.get(o.n).done-o.done)<2?old.get(o.n).done:o.done}));
  build(full.slice(0,9),m,full.slice(9).map(({n,done})=>({n,done})));goTree();want.y=yawFor(main)+.42;if(still)ageV=age=1;else{ageV=.04;age=1;intro=true}$('age').value=1000;toast(`${main.n} leads your tree`)}});
 __st.build=build;__st.quiz=quiz;
 {let d=null;try{d=JSON.parse(localStorage.getItem('skilltree1'))}catch{}if(d?.s?.length){build(d.s,d.m,d.seeds);szV=size0();want.y=yawFor(main)+.42}else quiz.open()}

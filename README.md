@@ -10,7 +10,8 @@ An early mockup of an app for learning hobbies. Every hobby is a branch on one l
 2. Take the welcome quiz and pick a few hobbies, piano included. Your answers grow the tree.
 3. Drag to look around. Tap a branch to zoom in.
 4. Open Piano and play the first lesson.
-5. Tap Night, then Grove.
+5. Already play? Tap **I already know this** on the Piano branch and prove it.
+6. Tap Night, then Grove.
 
 ## What is real and what is not
 

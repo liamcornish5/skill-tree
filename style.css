@@ -33,6 +33,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:20px;border:0;border-radiu
 #panel h3{font-size:15px;margin:20px 0 6px;font-weight:600}
 .bar{display:flex;justify-content:space-between;align-items:center;margin:-8px -8px 8px}
 .bar button{padding:0 14px}
+.know{width:100%;margin-top:14px;background:#ffffff3a}.know:hover{background:#ffffff52}.bar button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar button+button{flex:none}.bar span{padding:0 14px;font-weight:600}#panel p.tight{margin:0 0 4px}#panel .ask2{font-size:18px;min-height:2.9em}
 .step{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:0 14px;border-radius:16px;min-height:46px;font-weight:500}
 .step:hover,.bar button:hover{background:#ffffff1c}
 .step span{flex:1}.step small{font-size:14px;opacity:.85}
